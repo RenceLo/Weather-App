@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyWeather - Weather Forecast</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-mode">
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-cloud-sun logo-icon"></i>
+                <h1>SkyWeather</h1>
+            </div>
+            <button class="theme-toggle" id="themeToggle">
+                <i class="fas fa-moon"></i>
+            </button>
+        </header>
+
+        <div class="search-section">
+            <div class="search-box">
+                <input type="text" id="cityInput" placeholder="Enter city name..." value="New York">
+            </div>
+            <button class="search-btn" id="searchBtn">
+                <i class="fas fa-search"></i> Search
+            </button>
+            <button class="location-btn" id="locationBtn">
+                <i class="fas fa-location-arrow"></i> Use My Location
+            </button>
+        </div>
+
+        <div class="weather-display">
+            <div class="current-weather">
+                <div class="location-info">
+                    <div>
+                        <h2 class="city-name" id="cityName">New York</h2>
+                        <p class="date-time" id="currentDateTime">Monday, September 25, 2023 • 2:30 PM</p>
+                    </div>
+                </div>
+
+                <div class="current-temp">
+                    <span class="temp-value" id="currentTemp">22</span>
+                    <span class="temp-unit">°C</span>
+                </div>
+
+                <div class="weather-condition">
+                    <i class="fas fa-sun weather-icon sunny" id="weatherIcon"></i>
+                    <span class="condition-text" id="weatherCondition">Sunny</span>
+                </div>
+
+                <div class="weather-details">
+                    <div class="detail-item">
+                        <div class="detail-icon">
+                            <i class="fas fa-temperature-high"></i>
+                        </div>
+                        <div class="detail-text">
+                            <span class="detail-label">Feels Like</span>
+                            <span class="detail-value" id="feelsLike">24°C</span>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-icon">
+                            <i class="fas fa-tint"></i>
+                        </div>
+                        <div class="detail-text">
+                            <span class="detail-label">Humidity</span>
+                            <span class="detail-value" id="humidity">65%</span>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-icon">
+                            <i class="fas fa-wind"></i>
+                        </div>
+                        <div class="detail-text">
+                            <span class="detail-label">Wind Speed</span>
+                            <span class="detail-value" id="windSpeed">12 km/h</span>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-icon">
+                            <i class="fas fa-compress-alt"></i>
+                        </div>
+                        <div class="detail-text">
+                            <span class="detail-label">Pressure</span>
+                            <span class="detail-value" id="pressure">1013 hPa</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="forecast-container">
+                <h3 class="section-title">
+                    <i class="fas fa-calendar-alt"></i> 5-Day Forecast
+                </h3>
+                <div class="forecast-days" id="forecastDays">
+                    <!-- Forecast days will be inserted here by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <div class="loading hidden" id="loadingIndicator">
+            <i class="fas fa-spinner fa-spin fa-3x"></i>
+            <p>Loading weather data...</p>
+        </div>
+
+        <div class="error-message hidden" id="errorMessage">
+            <i class="fas fa-exclamation-triangle fa-3x"></i>
+            <p>Error loading weather data. Please try again.</p>
+        </div>
+
+        <footer>
+            <p>SkyWeather - Your personal weather assistant</p>
+            <p class="api-info">Powered by OpenWeather API</p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
