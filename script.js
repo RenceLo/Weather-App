@@ -33,12 +33,27 @@ themeToggle.addEventListener('click', () => {
 
 const isDemoMode = API_KEY === 'YOUR_API'; 
 
-// Initialize with default city
+// --- CHANGE 1: IMPROVED INITIALIZATION ---
+// Error: The previous code defaulted to "New York" even if the user had location enabled.
+// Fix: We now attempt to get the user's location immediately on load.
 document.addEventListener('DOMContentLoaded', () => {
     if (isDemoMode) {
         loadDemoData();
     } else {
-        getWeatherByCity('New York');
+        // Try to get current location automatically
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    getWeatherByCoords(position.coords.latitude, position.coords.longitude);
+                },
+                () => {
+                    // Fallback to New York if user denies location or error occurs
+                    getWeatherByCity('New York');
+                }
+            );
+        } else {
+            getWeatherByCity('New York');
+        }
     }
 });
 
@@ -84,14 +99,12 @@ locationBtn.addEventListener('click', () => {
                 const { latitude, longitude } = position.coords;
                 
                 if (isDemoMode) {
-                    // In demo mode, just show a generic message
                     showLoading();
                     setTimeout(() => {
                         loadDemoData();
                         cityName.textContent = 'Your Location';
                     }, 500);
                 } else {
-                    // In real mode, get actual weather for coordinates
                     getWeatherByCoords(latitude, longitude);
                 }
             },
@@ -121,7 +134,6 @@ async function getWeatherByCity(city) {
     showLoading();
     
     try {
-        // Get current weather
         const currentResponse = await fetch(
             `${BASE_URL}/weather?q=${city}&units=metric&appid=${API_KEY}`
         );
@@ -132,13 +144,10 @@ async function getWeatherByCity(city) {
         }
         
         const currentData = await currentResponse.json();
-        
-        // Get forecast data
         const forecastResponse = await fetch(
             `${BASE_URL}/forecast?q=${city}&units=metric&appid=${API_KEY}`
         );
         
-        // Check if forecast response is ok
         if (!forecastResponse.ok) {
             throw new Error('Failed to fetch forecast data');
         }
@@ -159,7 +168,6 @@ async function getWeatherByCoords(lat, lon) {
     showLoading();
     
     try {
-        // Get current weather
         const currentResponse = await fetch(
             `${BASE_URL}/weather?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`
         );
@@ -170,8 +178,6 @@ async function getWeatherByCoords(lat, lon) {
         }
         
         const currentData = await currentResponse.json();
-        
-        // Get forecast data
         const forecastResponse = await fetch(
             `${BASE_URL}/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`
         );
@@ -193,22 +199,21 @@ async function getWeatherByCoords(lat, lon) {
 
 // Update current weather display
 function updateCurrentWeather(data) {
-    console.log('Current weather data:', data); // Debug log
     cityName.textContent = `${data.name}, ${data.sys.country}`;
     currentTemp.textContent = Math.round(data.main.temp);
     weatherCondition.textContent = data.weather[0].main;
     feelsLike.textContent = `${Math.round(data.main.feels_like)}°C`;
     humidity.textContent = `${data.main.humidity}%`;
-    windSpeed.textContent = `${data.wind.speed} m/s`;
+
+    // --- CHANGE 2: UNIT CONVERSION ---
+    // Error: OpenWeather metric units return wind speed in meters per second (m/s).
+    // Fix: Multiply by 3.6 to convert m/s to kilometers per hour (km/h) for a standard metric display.
+    const speedKmH = (data.wind.speed * 3.6).toFixed(1);
+    windSpeed.textContent = `${speedKmH} km/h`;
+
     pressure.textContent = `${data.main.pressure} hPa`;
-    
-    // Update date and time
     updateDateTime();
-    
-    // Update weather icon and styling based on condition
     updateWeatherIcon(data.weather[0].id, data.weather[0].main);
-    
-    // Update temperature color
     updateTemperatureColor(data.main.temp);
 }
 
@@ -221,18 +226,13 @@ function updateDateTime() {
 
 // Update 5-day forecast
 function updateForecast(data) {
-    console.log('Forecast data:', data); // Debug log
-    
-    // Clear previous forecast
     forecastDays.innerHTML = '';
     
     if (!data || !data.list || data.list.length === 0) {
-        console.error('No forecast data available');
         forecastDays.innerHTML = '<div class="forecast-day">No forecast data</div>';
         return;
     }
     
-    // We'll get one forecast per day (every 24 hours)
     const dailyForecasts = [];
     const seenDays = new Set();
     
@@ -240,7 +240,6 @@ function updateForecast(data) {
         const date = new Date(forecast.dt * 1000);
         const day = date.toLocaleDateString('en-US', { weekday: 'short' });
         
-        // Only take one forecast per day (around noon)
         if (!seenDays.has(day) && date.getHours() >= 12) {
             seenDays.add(day);
             dailyForecasts.push({
@@ -252,21 +251,16 @@ function updateForecast(data) {
                 conditionId: forecast.weather[0].id,
                 date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
             });
-            
-            // Stop when we have 5 days
             if (dailyForecasts.length >= 5) break;
         }
     }
     
-    // If we didn't get 5 days with noon forecasts, take the first available each day
     if (dailyForecasts.length < 5) {
         dailyForecasts.length = 0;
         seenDays.clear();
-        
         for (const forecast of data.list) {
             const date = new Date(forecast.dt * 1000);
             const day = date.toLocaleDateString('en-US', { weekday: 'short' });
-            
             if (!seenDays.has(day)) {
                 seenDays.add(day);
                 dailyForecasts.push({
@@ -278,20 +272,15 @@ function updateForecast(data) {
                     conditionId: forecast.weather[0].id,
                     date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
                 });
-                
                 if (dailyForecasts.length >= 5) break;
             }
         }
     }
     
-    // Create forecast day elements
     dailyForecasts.forEach(dayData => {
         const dayElement = document.createElement('div');
         dayElement.className = 'forecast-day';
-        
-        // Determine weather icon class
         const iconClass = getWeatherIconClass(dayData.conditionId, dayData.condition);
-        
         dayElement.innerHTML = `
             <div class="forecast-date">${dayData.day}<br>${dayData.date}</div>
             <div class="forecast-icon ${iconClass}">
@@ -303,50 +292,25 @@ function updateForecast(data) {
             </div>
             <div class="forecast-condition">${dayData.condition}</div>
         `;
-        
         forecastDays.appendChild(dayElement);
     });
 }
 
-// Update weather icon based on condition
 function updateWeatherIcon(conditionId, condition) {
-    // Clear previous weather classes
     weatherIcon.className = 'fas fa-sun weather-icon sunny';
-    
-    // Set icon and color based on condition
     let icon = 'fa-sun';
     let colorClass = 'sunny';
     
-    if (conditionId >= 200 && conditionId < 300) {
-        // Thunderstorm
-        icon = 'fa-bolt';
-        colorClass = 'stormy';
-    } else if (conditionId >= 300 && conditionId < 600) {
-        // Rain/Drizzle
-        icon = 'fa-cloud-rain';
-        colorClass = 'rainy';
-    } else if (conditionId >= 600 && conditionId < 700) {
-        // Snow
-        icon = 'fa-snowflake';
-        colorClass = 'cloudy';
-    } else if (conditionId >= 700 && conditionId < 800) {
-        // Atmosphere (fog, mist, etc.)
-        icon = 'fa-smog';
-        colorClass = 'cloudy';
-    } else if (conditionId === 800) {
-        // Clear
-        icon = 'fa-sun';
-        colorClass = 'sunny';
-    } else if (conditionId > 800) {
-        // Clouds
-        icon = 'fa-cloud';
-        colorClass = 'cloudy';
-    }
+    if (conditionId >= 200 && conditionId < 300) { icon = 'fa-bolt'; colorClass = 'stormy'; }
+    else if (conditionId >= 300 && conditionId < 600) { icon = 'fa-cloud-rain'; colorClass = 'rainy'; }
+    else if (conditionId >= 600 && conditionId < 700) { icon = 'fa-snowflake'; colorClass = 'cloudy'; }
+    else if (conditionId >= 700 && conditionId < 800) { icon = 'fa-smog'; colorClass = 'cloudy'; }
+    else if (conditionId === 800) { icon = 'fa-sun'; colorClass = 'sunny'; }
+    else if (conditionId > 800) { icon = 'fa-cloud'; colorClass = 'cloudy'; }
     
     weatherIcon.className = `fas ${icon} weather-icon ${colorClass}`;
 }
 
-// Get weather icon class for forecast
 function getWeatherIconClass(conditionId, condition) {
     if (conditionId >= 200 && conditionId < 300) return 'stormy';
     if (conditionId >= 300 && conditionId < 600) return 'rainy';
@@ -357,7 +321,6 @@ function getWeatherIconClass(conditionId, condition) {
     return 'sunny';
 }
 
-// Get weather icon for forecast
 function getWeatherIcon(conditionId, condition) {
     if (conditionId >= 200 && conditionId < 300) return 'fas fa-bolt';
     if (conditionId >= 300 && conditionId < 600) return 'fas fa-cloud-rain';
@@ -368,26 +331,15 @@ function getWeatherIcon(conditionId, condition) {
     return 'fas fa-sun';
 }
 
-// Update temperature color
 function updateTemperatureColor(temp) {
-    // Remove previous temperature color classes
     currentTemp.classList.remove('temp-hot', 'temp-warm', 'temp-mild', 'temp-cold', 'temp-freezing');
-    
-    // Add appropriate temperature color class
-    if (temp >= 30) {
-        currentTemp.classList.add('temp-hot');
-    } else if (temp >= 20) {
-        currentTemp.classList.add('temp-warm');
-    } else if (temp >= 10) {
-        currentTemp.classList.add('temp-mild');
-    } else if (temp >= 0) {
-        currentTemp.classList.add('temp-cold');
-    } else {
-        currentTemp.classList.add('temp-freezing');
-    }
+    if (temp >= 30) currentTemp.classList.add('temp-hot');
+    else if (temp >= 20) currentTemp.classList.add('temp-warm');
+    else if (temp >= 10) currentTemp.classList.add('temp-mild');
+    else if (temp >= 0) currentTemp.classList.add('temp-cold');
+    else currentTemp.classList.add('temp-freezing');
 }
 
-// Get temperature color class for forecast
 function getTempColorClass(temp) {
     if (temp >= 30) return 'temp-hot';
     if (temp >= 20) return 'temp-warm';
@@ -396,30 +348,22 @@ function getTempColorClass(temp) {
     return 'temp-freezing';
 }
 
-// Show loading indicator
 function showLoading() {
     loadingIndicator.classList.remove('hidden');
     errorMessage.classList.add('hidden');
 }
 
-// Hide loading indicator
 function hideLoading() {
     loadingIndicator.classList.add('hidden');
 }
 
-// Show error message
 function showError(message) {
-    errorMessage.innerHTML = `
-        <i class="fas fa-exclamation-triangle fa-3x"></i>
-        <p>${message}</p>
-    `;
+    errorMessage.innerHTML = `<i class="fas fa-exclamation-triangle fa-3x"></i><p>${message}</p>`;
     errorMessage.classList.remove('hidden');
     loadingIndicator.classList.add('hidden');
 }
 
-// Demo data for when API key is not provided
 function loadDemoData() {
-    // Update with demo data
     cityName.textContent = 'New York, US';
     currentTemp.textContent = '22';
     weatherCondition.textContent = 'Sunny';
@@ -427,14 +371,9 @@ function loadDemoData() {
     humidity.textContent = '65%';
     windSpeed.textContent = '12 km/h';
     pressure.textContent = '1013 hPa';
-    
-    // Update date and time
     updateDateTime();
-    
-    // Update temperature color
     updateTemperatureColor(22);
     
-    // Create demo forecast
     const demoForecast = [
         { day: 'Tue', date: 'Sep 26', temp_max: 24, temp_min: 18, condition: 'Sunny', conditionId: 800 },
         { day: 'Wed', date: 'Sep 27', temp_max: 22, temp_min: 16, condition: 'Cloudy', conditionId: 804 },
@@ -443,35 +382,23 @@ function loadDemoData() {
         { day: 'Sat', date: 'Sep 30', temp_max: 23, temp_min: 17, condition: 'Sunny', conditionId: 800 }
     ];
     
-    // Update forecast display
     forecastDays.innerHTML = '';
     demoForecast.forEach(dayData => {
         const dayElement = document.createElement('div');
         dayElement.className = 'forecast-day';
-        
         const iconClass = getWeatherIconClass(dayData.conditionId, dayData.condition);
-        
         dayElement.innerHTML = `
-            <div class="forecast-date">${dayData.day}<br>${dayData.date}</div>
-            <div class="forecast-icon ${iconClass}">
-                <i class="${getWeatherIcon(dayData.conditionId, dayData.condition)}"></i>
+            <div class=\"forecast-date\">${dayData.day}<br>${dayData.date}</div>
+            <div class=\"forecast-icon ${iconClass}\">
+                <i class=\"${getWeatherIcon(dayData.conditionId, dayData.condition)}\"></i>
             </div>
-            <div class="forecast-temp">
-                <span class="forecast-high ${getTempColorClass(dayData.temp_max)}">${dayData.temp_max}°</span>
-                <span class="forecast-low">${dayData.temp_min}°</span>
+            <div class=\"forecast-temp\">
+                <span class=\"forecast-high ${getTempColorClass(dayData.temp_max)}\">${dayData.temp_max}°</span>
+                <span class=\"forecast-low\">${dayData.temp_min}°</span>
             </div>
-            <div class="forecast-condition">${dayData.condition}</div>
+            <div class=\"forecast-condition\">${dayData.condition}</div>
         `;
-        
         forecastDays.appendChild(dayElement);
     });
-    
     hideLoading();
-}
-
-// If in demo mode, update the initial display
-if (isDemoMode) {
-    console.log('Running in demo mode. Add your OpenWeather API key for real weather data.');
-} else {
-    console.log('Running with real API key.');
 }
